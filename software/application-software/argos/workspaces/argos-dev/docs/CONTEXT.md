@@ -1,13 +1,13 @@
 # Argos
 
-Argos is the real-time telemetry platform for Northeastern Electric Racing. Data flows from the car's CAN nodes, through the Siren MQTT broker, into scylla-server (which persists it and rebroadcasts it live), and out to the angular-client dashboard. This file defines the domain vocabulary shared across those components, plus the few code conventions worth stating.
+Argos is the real-time telemetry platform for Northeastern Electric Racing. Data flows from the car's CAN nodes, through the Siren Zenoh network, into scylla-server (which persists it and rebroadcasts it live), and out to the angular-client dashboard. This file defines the domain vocabulary shared across those components, plus the few code conventions worth stating.
 
 ## Language
 
 ### Telemetry data model
 
 **DataType**:
-A named measurement class paired with a unit — e.g. `BMS/Status/Temp_Average` measured in `C`. Identified by its `name`, which is also the MQTT topic string. Every datapoint belongs to exactly one DataType.
+A named measurement class paired with a unit — e.g. `BMS/Status/Temp_Average` measured in `C`. Identified by its `name`, which is also its topic string. Every datapoint belongs to exactly one DataType.
 _Avoid_: Channel, signal, metric, field.
 
 **Run**:
@@ -19,7 +19,7 @@ One timestamped measurement for a given DataType within a given Run. Its `values
 _Avoid_: Sample, reading, record, row.
 
 **Topic**:
-The slash-delimited MQTT path a telemetry stream is published under — e.g. `VCU/CarState/speed`. A topic maps one-to-one onto a DataType `name`. A handful of synthetic topics (`Argos/Message_Rate`, `Argos/Viewers`, `Latency`) are generated server-side and broadcast live but never persisted.
+The slash-delimited Zenoh key expression a telemetry stream is published under — e.g. `VCU/CarState/speed`. A topic maps one-to-one onto a DataType `name`. A handful of synthetic topics (`Argos/Message_Rate`, `Argos/Viewers`, `Latency`) are generated server-side and broadcast live but never persisted.
 _Avoid_: Path, channel, stream.
 
 **Node**:
@@ -53,7 +53,7 @@ _Avoid_: Trigger, alert, condition, watch.
 ### Components
 
 **scylla-server**:
-The Rust/Axum backend. Subscribes to every MQTT topic, parses incoming protobuf into datapoints, stamps them with the active `runId`, batch-upserts them to Postgres, and rebroadcasts live data over a Socket.IO websocket. Owns the rule engine and the REST API.
+The Rust/Axum backend. Subscribes to every topic over Zenoh, parses incoming protobuf into datapoints, stamps them with the active `runId`, batch-upserts them to Postgres, and rebroadcasts live data over a Socket.IO websocket. Owns the rule engine and the REST API.
 _Avoid_: Backend, server, API (when a more specific term fits).
 
 **angular-client**:
@@ -61,8 +61,8 @@ The Angular dashboard that renders live and historical telemetry, run history, f
 _Avoid_: Frontend, UI, app.
 
 **Siren**:
-The Mosquitto MQTT broker (`siren-base/`) that ingests CAN telemetry from the car and publishes it for scylla-server to consume.
-_Avoid_: Broker, MQTT (as a synonym for Siren specifically).
+The Zenoh network (router config in `siren-base/`) that carries CAN telemetry from the car to scylla-server, and car commands back.
+_Avoid_: Broker, router, Zenoh (as a synonym for Siren specifically).
 
 **Charybdis**:
 The database schema and data migration tooling (`charybdis/`) — Prisma for the cloud DB, Diesel for local — plus the dump/upload sync between them.
@@ -95,8 +95,8 @@ Project-specific choices. Everything else follows current Angular and Rust defau
 
 ## Flagged ambiguities
 
-- **Node** is overloaded. In this glossary it means a CAN device (`Bms`/`Dti`/`Mpu`/`Charger`). The angular-client also has a `Node` type that is a UI topic-tree element, and "node" can mean an MQTT client. Always qualify: "CAN node", "tree node", "MQTT client".
-- **DataType vs Topic.** They share a string (`DataType.name` == the MQTT topic), but a Topic is the live MQTT routing path while a DataType is the persisted measurement class. Use "topic" when talking about MQTT/subscriptions, "DataType" when talking about stored data and units.
+- **Node** is overloaded. In this glossary it means a CAN device (`Bms`/`Dti`/`Mpu`/`Charger`). The angular-client also has a `Node` type that is a UI topic-tree element, and "node" can mean a Zenoh node (client, peer or router). Always qualify: "CAN node", "tree node", "Zenoh node".
+- **DataType vs Topic.** They share a string (`DataType.name` == the topic), but a Topic is the live Zenoh key expression while a DataType is the persisted measurement class. Use "topic" when talking about Zenoh/subscriptions, "DataType" when talking about stored data and units.
 - **Data** is both the singular and plural here; say "a datapoint" for one and "data" for the collection to avoid confusion with the `Data` struct.
 
 ## Example dialogue
