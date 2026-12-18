@@ -11,8 +11,8 @@
 # from .delphi/names.sh, or `- main`) gets a full clone of this clone's origin (Delphi) at workspaces/<name>,
 # on ws/<name> (or main) tracking origin; every run switches it back to that branch if it was switched
 # away (its own .delphi/switch.sh), pulls it, then runs its own setup.sh, so its repos and references are
-# there too. A workspace that is itself one of those (<workspace>/workspaces/<name>) skips its own
-# workspaces:, so setups never chain. By convention they're read from here, not edited. Adds the
+# there too. Each link defaults to depth 1. Every ancestor must allow the next hop.
+# By convention linked clones are read from here, not edited. Adds the
 # folders park.sh parks and macOS's .DS_Store to this clone's .git/info/exclude, and writes its post-checkout hook, which runs .delphi/park.sh (on
 # every branch) as just checked out in the worktree that checked out (unless another hook is there), so switching
 # to another workspace or main parks those folders. First
@@ -26,8 +26,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f workspace.yml ] || { echo "setup: no workspace.yml here (on main?); nothing to set up" >&2 && exit 0; }
 self=$(awk '/^name:/ { print $2; exit }' workspace.yml)
-inside= # set when this is another workspace's workspaces/<name>: its own workspaces: are skipped
-[ "$(basename "$(dirname "$PWD")")" != workspaces ] || [ ! -f ../../workspace.yml ] || [ ! -d ../../.delphi ] || inside=${PWD%/*/*}
 case "$self" in "" | [-.]* | *. | *..* | *[!a-z0-9.-]*) echo "setup: workspace.yml needs a valid name:" >&2 && exit 1 ;; esac
 
 older() { # <a> <b>: a is a lower MAJOR.MINOR.PATCH than b
@@ -55,9 +53,7 @@ list=$(awk '
   /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
   /^repos:/ { s = "repo"; next }
   /^references-git:/ { s = "ref"; next }
-  /^workspaces:/ { s = "link"; next }
   /^[^[:space:]]/ { s = "" }
-  s == "link" { sub(/^[[:space:]]*-[[:space:]]*/, ""); sub(/[[:space:]]*#.*$/, ""); print s, $0; next }
   s { sub(/^[[:space:]]+/, ""); sub(/[[:space:]]+#.*$/, ""); n = index($0, ":")
       if (n) print s, substr($0, 1, n - 1), substr($0, n + 1) }' workspace.yml)
 
@@ -76,9 +72,7 @@ readonly_copy() { # <dir> <url> [<ref>]: shallow, detached, push-disabled checko
 }
 
 link() { # <name>|main: a clone of Delphi on that workspace's branch (ws/<name>), or main, at workspaces/<name>
-  case "$1" in "$self") return 0 ;; "" | [-.]* | *. | *..* | *[!a-z0-9.-]*)
-    echo "setup: skipping bad workspaces: entry '$1' (want a workspace's name, like s.app.argos.argos-dev, or main)" >&2 && return ;;
-  esac
+  case "$ancestors" in *" $1 "*) return 0 ;; esac
   local dir=workspaces/$1 ref=ws/$1
   [ "$1" != main ] || ref=main
   [ ! -f "$dir/.git" ] || { echo "setup: $dir is a worktree, not a clone; skipping it" >&2 && return; }
@@ -91,14 +85,12 @@ link() { # <name>|main: a clone of Delphi on that workspace's branch (ws/<name>)
   fi
   git -C "$dir" pull -q --ff-only origin "$ref" </dev/null || echo "setup: could not pull $ref into $dir (see git -C $dir status)" >&2
   echo "$dir: on $ref ($(git -C "$dir" rev-parse --short HEAD))"
-  [ ! -f "$dir/workspace.yml" ] || # its own setup, which skips its workspaces:
+  [ ! -f "$dir/workspace.yml" ] ||
     bash "$dir/.delphi/setup.sh" </dev/null >/dev/null || echo "setup: $dir's own setup failed (bash $dir/.delphi/setup.sh)" >&2
 }
 
-[ -z "$inside" ] || ! grep -q '^link ' <<<"$list" || echo "setup: in $inside's workspaces/, so this workspace's workspaces: are skipped"
 while read -r kind name url ref; do
   [ -n "$name" ] || continue
-  if [ "$kind" = link ]; then [ -n "$inside" ] || link "$name"; continue; fi
   case "$name" in . | .. | *[!A-Za-z0-9._-]*) echo "setup: skipping unsafe repo name '$name'" >&2 && continue ;; esac
   if [ "$kind" = ref ]; then readonly_copy "references/$name" "$url" ${ref:+"$ref"} && continue; fi
   if [ -e "repos/$name" ]; then echo "repos/$name: already present"
@@ -124,6 +116,37 @@ while read -r kind name url ref; do
 done <<EOF2
 $list
 EOF2
+
+# Recompute the limit from the checkout path, including on a direct run or a switch.
+# An edge d levels above us needs depth > d to allow one more checkout below us.
+ancestors=" $self "
+can_expand() {
+  local dir child=$self parent distance=1
+  dir=$(pwd -P)
+  while [[ ${dir%/*} == */workspaces ]]; do
+    parent=${dir%/*/*}
+    [ -f "$parent/workspace.yml" ] && [ -d "$parent/.delphi" ] || break
+    [ "${dir##*/}" = "$child" ] || return 1
+    awk -f .delphi/workspaces.awk "$parent/workspace.yml" |
+      awk -v child="$child" -v d="$distance" '
+        $1 == "link" && $2 == child { allowed = ($3 > d) }
+        END { exit !allowed }' || return 1
+    child=$(awk '/^name:/ { print $2; exit }' "$parent/workspace.yml")
+    ancestors="$ancestors$child "
+    dir=$parent
+    distance=$((distance + 1))
+  done
+  return 0
+}
+links=$(awk -f .delphi/workspaces.awk workspace.yml)
+if [ -n "$links" ]; then
+  if can_expand; then
+    while read -r kind value; do
+      if [ "$kind" = error ]; then echo "setup: skipping $value" >&2
+      else link "${value% *}"; fi
+    done <<<"$links"
+  else echo "setup: skipping workspaces: at the parent link depth limit"; fi
+fi
 
 exclude=$(git rev-parse --git-path info/exclude)
 mkdir -p "$(dirname "$exclude")"
