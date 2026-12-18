@@ -13,6 +13,8 @@ references-git:           # `<name>: <git-url> [<tag-or-branch>]`: dependency so
   # name: https://github.com/<owner>/<repo>.git v1.2.3   # no tag or branch: its default branch
 workspaces:               # `- <name>` (dotted) or `- main`: Delphi workspaces to read, not edit from here; a clone on its branch at workspaces/<name or main>
   - main
+  - s.app.hub-codex:
+      depth: 2
   - s.app.argos.argos-dev
   - s.firmware.calypso.calypso-dev
   - s.app.nero.nero-experimental

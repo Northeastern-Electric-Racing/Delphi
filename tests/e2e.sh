@@ -892,6 +892,12 @@ expect_bad bad-workspaces-entry "bad workspaces entry" sh -c "printf '  - ws/arg
 expect_bad duplicate-workspace "duplicate workspace: main" sh -c "printf '  - main\n' >>$A/workspace.yml"
 expect_bad lists-itself "lists itself: $AN" sh -c "printf '  - $AN\n' >>$A/workspace.yml"
 expect_bad unknown-workspace "lists nope, which isn't a workspace on main" sh -c "printf '  - nope\n' >>$A/workspace.yml"
+expect_bad depth-missing "missing depth" sh -c "printf '  - s.app.hub:\n' >>$A/workspace.yml"
+expect_bad depth-zero "bad workspace depth" sh -c "printf '  - s.app.hub:\n      depth: 0\n' >>$A/workspace.yml"
+expect_bad depth-indent "bad workspace depth" sh -c "printf '  - s.app.hub:\n    depth: 2\n' >>$A/workspace.yml"
+expect_bad depth-twice "bad workspace depth" sh -c "printf '  - s.app.hub:\n      depth: 1\n      depth: 2\n' >>$A/workspace.yml"
+expect_bad depth-duplicate "duplicate workspace: s.app.hub" sh -c "printf '  - s.app.hub\n  - s.app.hub:\n      depth: 2\n' >>$A/workspace.yml"
+expect_bad depth-unknown "lists nope, which isn't a workspace on main" sh -c "printf '  - nope:\n      depth: 2\n' >>$A/workspace.yml"
 expect_bad template-delphi "templates/workspace/.delphi: scripts live only" mkdir templates/workspace/.delphi
 expect_bad template-workflow-drift "differs from .github/workflows/delphi.yml" sh -c "echo x >>.github/workflows/delphi.yml"
 
@@ -1173,8 +1179,8 @@ bash "$w/.delphi/setup.sh" >/dev/null 2>"$t/err" || fail "setup.sh failed with l
   [ "$(git -C "$w/workspaces/$AN" rev-parse --abbrev-ref '@{u}')" = "origin/ws/$AN" ] &&
   [ "$(git -C "$w/workspaces/main" rev-parse --is-shallow-repository)" = false ]; } || fail "a link is not a full clone on its branch, tracking origin"
 [ -f "$w/workspaces/main/ci/sync.sh" ] || fail "link main"
-{ [ ! -e "$w/workspaces/$BN" ] && [ ! -e "$w/workspaces/Bad" ] && [ ! -e "$w/workspaces/ws" ] && grep -q "skipping bad workspaces: entry 'Bad'" "$t/err" &&
-  grep -q "skipping bad workspaces: entry 'ws/argos-dev'" "$t/err"; } || fail "copied itself or a bad entry"
+{ [ ! -e "$w/workspaces/$BN" ] && [ ! -e "$w/workspaces/Bad" ] && [ ! -e "$w/workspaces/ws" ] && grep -q "skipping bad workspaces entry: Bad" "$t/err" &&
+  grep -q "skipping bad workspaces entry: ws/argos-dev" "$t/err"; } || fail "copied itself or a bad entry"
 git -C "$w/workspaces/$AN" push -q --dry-run origin HEAD:refs/heads/x 2>/dev/null || fail "pushes from a link are disabled"
 commit_on ws/$AN docs/CONTEXT.md "linked update"
 { bash "$w/.delphi/setup.sh" >/dev/null 2>&1 && grep -qx "linked update" "$w/workspaces/$AN/docs/CONTEXT.md"; } || fail "re-run did not refresh a link"
@@ -1241,6 +1247,28 @@ echo "# local" >>"$w/.delphi/switch.sh"
 { /bin/bash "$w/.delphi/setup.sh" >/dev/null 2>"$t/err" && grep -q "not Delphi $VN as released" "$t/err"; } || fail "setup.sh did not warn about an edited .delphi/"
 git -C "$w" checkout -q .delphi/switch.sh
 ok "setup.sh warns when .delphi/ isn't the version it says"
+
+# A depth-2 link and an ordinary sibling. The hub links back to its parent and tries to grant depth 3.
+root=$t/depth
+git clone -q -b ws/$AN "$t/origin.git" "$root"
+printf 'name: depth-hub\nharness: codex\nworkspaces:\n  - %s\n  - %s:\n      depth: 3\n  - main\n' "$BN" "$AN" >"$root/workspace.yml"
+git -C "$root" commit -qam "nested hub" && git -C "$root" push -q origin HEAD:refs/heads/ws/depth-hub
+printf 'name: %s\nharness: claude-code\nworkspaces:\n  - depth-hub: # only this link\n      depth: 2\n  - %s\n' "$BN" "$AN" >"$root/workspace.yml"
+hub=$root/workspaces/depth-hub
+leaf=$hub/workspaces/$AN
+/bin/bash "$root/.delphi/setup.sh" >"$t/out" 2>"$t/err" || fail "nested setup failed: $(cat "$t/err")"
+{ [ -d "$hub/workspaces/main/.git" ] && [ -d "$leaf/worktrees/lib1" ] && [ ! -e "$leaf/workspaces" ] &&
+  [ -d "$root/workspaces/$AN/worktrees/lib1" ] && [ ! -e "$root/workspaces/$AN/workspaces" ] &&
+  [ ! -e "$hub/workspaces/$BN" ]; } || fail "wrong depth, sibling or ancestor: $(cat "$t/err")"
+ok "only the selected link expands, skips ancestors and cannot extend the parent limit"
+commit_on main README.md "nested update"
+{ /bin/bash "$hub/.delphi/setup.sh" >/dev/null && grep -qx "nested update" "$hub/workspaces/main/README.md" &&
+  /bin/bash "$leaf/.delphi/setup.sh" >/dev/null && [ ! -e "$leaf/workspaces" ]; } || fail "direct run lost the depth limit"
+sed -i.bak 's/depth: 2/depth: 1/' "$root/workspace.yml"
+commit_on main README.md "after depth reduction"
+{ /bin/bash "$hub/.delphi/setup.sh" >/dev/null && grep -qx "nested update" "$hub/workspaces/main/README.md" &&
+  ! grep -qx "after depth reduction" "$hub/workspaces/main/README.md"; } || fail "lower depth should leave old clones untouched"
+ok "direct setup rereads all ancestor limits and keeps existing clones on a depth reduction"
 
 # --- 12b. switch.sh: refuses a dirty root; switches workspaces (parking and restoring), fast-forwards, sets up; main too
 (cd "$t/dev" && git fetch -q && git checkout -q -B sw origin/ws/$AN &&

@@ -94,7 +94,7 @@ manifest() { # <workspace.yml> [<name>]: without <name> (a workspace-defaults/ m
       if (pk[v]++) print "duplicate park entry: " v
       next }
     r == 5 && /^[[:space:]]/ {
-      if ($0 !~ /^[[:space:]]+-[[:space:]]+[A-Za-z0-9._@+][A-Za-z0-9._/@+-]*[[:space:]]*(#.*)?$/ || $0 ~ /(^|[[:space:]\/])\.\.(\/|[[:space:]]|$)/) {
+      if ($0 !~ /^[[:space:]]+-[[:space:]]+[A-Za-z0-9._@+][A-Za-z0-9._\/@+-]*[[:space:]]*(#.*)?$/ || $0 ~ /(^|[[:space:]\/])\.\.(\/|[[:space:]]|$)/) {
         print "bad opt-out entry (want `  - <path it inherits>`, e.g. .claude/skills/journal): " $0; next }
       v = $0; sub(/^[[:space:]]+-[[:space:]]+/, "", v); sub(/[[:space:]]*#.*$/, "", v)
       if (opt[v]++) print "duplicate opt-out: " v
@@ -105,13 +105,7 @@ manifest() { # <workspace.yml> [<name>]: without <name> (a workspace-defaults/ m
       v = $0; sub(/^[[:space:]]+-[[:space:]]+/, "", v); sub(/[[:space:]]*#.*$/, "", v)
       if (sets[v]++) print "duplicate plugin set: " v
       next }
-    r == 3 && /^[[:space:]]/ {
-      if ($0 !~ /^[[:space:]]+-[[:space:]]+[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*[[:space:]]*(#.*)?$/) {
-        print "bad workspaces entry (want `  - <name>`, e.g. s.app.argos.argos-dev, or `  - main`): " $0; next }
-      v = $0; sub(/^[[:space:]]+-[[:space:]]+/, "", v); sub(/[[:space:]]*#.*$/, "", v)
-      if (v == want) print "lists itself: " v
-      if (listed[v]++) print "duplicate workspace: " v
-      next }
+    r == 3 && /^[[:space:]]/ { next } # checked by workspaces.awk below
     r == 1 && /^[[:space:]]/ && $0 !~ /^[[:space:]]+[A-Za-z0-9._-]+:[[:space:]]+[^[:space:]"#]+[[:space:]]*(#.*)?$/ {
       print "bad repos entry (want `  <name>: <git-url>`): " $0; next }
     r == 2 && /^[[:space:]]/ && $0 !~ /^[[:space:]]+[A-Za-z0-9._-]+:[[:space:]]+[^[:space:]"#]+([[:space:]]+[A-Za-z0-9@._\/-]+)?[[:space:]]*(#.*)?$/ {
@@ -140,8 +134,13 @@ manifest() { # <workspace.yml> [<name>]: without <name> (a workspace-defaults/ m
       done
     fi
   fi
-  while IFS= read -r v; do listed="$listed $1|$v"; done < <(awk '/^workspaces:/ { s = 1; next } /^[^[:space:]#]/ { s = 0 }
-    s && /^[[:space:]]+-[[:space:]]+/ { sub(/^[[:space:]]+-[[:space:]]+/, ""); sub(/[[:space:]]*#.*$/, ""); if ($0 != "main") print }' "$1")
+  local entry value v
+  while read -r entry value; do
+    if [ "$entry" = error ]; then bad "$1: $value"; continue; fi
+    v=${value% *}
+    [ "$v" != "${2:-}" ] || bad "$1: lists itself: $v"
+    [ "$v" = main ] || listed="$listed $1|$v"
+  done < <(awk -f "$here/../.delphi/workspaces.awk" "$1")
 }
 
 while IFS= read -r d; do
