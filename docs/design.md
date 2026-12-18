@@ -77,8 +77,10 @@ Org folders under `software/` are plain directories. `workspace.yml` is tiny YAM
 workspace's name, so a checkout of `ws/<name>` knows which workspace it is), `harness: <adapter>`, an
 optional `repos:` map of `<name>: <git-url>`, and an optional `references-git:` map of
 `<name>: <git-url> [<ref>]` (names unique across both maps), and an optional `workspaces:` list of
-`- <name>` (a workspace on main) or `- main` (no duplicates, not itself). `name:` must be the one
-`names.sh` gives, and names are unique (a clash is fixed with a `short-name`). Workspaces never nest; no symlinks under
+`- <name>` (a workspace on main) or `- main` (no duplicates or self-links). A link may instead be
+`- <name>:` followed by an indented `depth: <positive integer>` on its own line. The shared
+`.delphi/workspaces.awk` parser supplies depth 1 for plain links. `name:` must be the one
+`names.sh` gives, and names are unique (a clash is fixed with a `short-name`). Workspace definitions never nest on main. No symlinks under
 `software/`. The root `.delphi/` holds the scripts and the version files (section 5b), and no
 workspace folder (nor the template) has a `.delphi/` of its own. Each manifest file outside
 `.delphi/` (the workflow) is the same at main's root, in the template, and in every workspace. `ci/check.sh` enforces all of this and lists every problem.
@@ -276,15 +278,22 @@ and `.DS_Store` to the clone's `.git/info/exclude` once. For each repo under `re
 sources), it fetches `<ref>` (default: origin's `HEAD`) with `--depth 1` into `references/<name>/`,
 checks it out detached, disables pushes, and does this again on every run, so the copy tracks its pin;
 a failed fetch is reported and the old copy kept. Adds `/references/` to the exclude too; references get
-no clone in `repos/` and no worktrees (`new-worktree.sh` refuses them). Each entry under `workspaces:` (`- <name>`
-or `- main`; the workspace itself is skipped) gets a full clone of the clone's own origin at
+no clone in `repos/` and no worktrees (`new-worktree.sh` refuses them). Each allowed link under
+`workspaces:` gets a full clone of the clone's own origin at
 `workspaces/<name>/`, on that branch (`ws/<name>` or `main`) tracking origin, so it behaves as a normal
 checkout (`git status` shows its branch). Every run switches it back to that branch if it was switched
 away (with its own `.delphi/switch.sh`, which refuses over uncommitted changes) and pulls it
 (`--ff-only`), then runs its own `setup.sh`, so the linked workspace's repos and references are there
-as in its own clone (main has nothing to set up). A workspace that is itself another's
-`workspaces/<name>/` (setup.sh sees a Delphi workspace two folders up) skips its own `workspaces:`, so
-setups never chain. A failure is reported and the clone left as it is. By convention a workspace reads its
+as in its own clone (main has nothing to set up).
+
+Depth counts links starting with the named checkout. Depth 2 allows that workspace to check out
+its direct links. Each setup run walks up through enclosing `workspaces/<name>/` directories,
+reading the corresponding link in each parent's manifest. Every link on the path must allow
+the next checkout, even on a direct run. A missing link or a checkout switched to a different
+workspace cannot expand. Setup skips the current workspace and its ancestors. A lower limit
+leaves existing clones beyond it untouched.
+
+A failure is reported and the clone left as it is. By convention a workspace reads its
 links and doesn't edit them; `/workspaces/` is excluded too.
 Links are separate clones, not worktrees of the Delphi clone, so two workspaces can both link `main`
 and each copy parks with its workspace. Writes the clone's `post-checkout` hook, a 3-line script that

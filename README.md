@@ -73,6 +73,8 @@ references-git:         # read-only dependency sources, shallow-cloned into refe
   socketioxide: https://github.com/Totodore/socketioxide.git v0.18.7   # optional tag or branch
 workspaces:             # Delphi workspaces (by name) or main, cloned into workspaces/<name>/ to read
   - main
+  - s.app.hub-codex:
+      depth: 2
 ```
 
 `repos:` are the code you change. `references-git:` are open-source dependencies the agent reads for
@@ -82,8 +84,12 @@ unique across both maps. The `-git` suffix leaves room for other kinds of refere
 `workspaces:` are other workspaces (`- <name>`) or `main` to read: full clones of Delphi itself, each on
 its branch (`ws/<name>` or `main`) tracking origin, so `git status` and `git log` work as usual. Every
 run switches a clone back to its branch if it was switched away, pulls it, and runs its own setup, so its repos and
-references are there too (a workspace inside another's `workspaces/` skips its own `workspaces:`). By convention they aren't
-edited from the workspace that links them; to change one, work in its own clone or switch to it.
+references are there too. To change a linked workspace, work in a separate clone or switch to it.
+
+Each link defaults to depth 1, which checks out just that workspace. In the example above, depth 2
+also checks out the Codex hub's direct links. Setup skips links back to ancestors. Running setup
+inside a linked clone respects the same limits. Lowering a depth leaves existing clones in place
+and stops refreshing those beyond the new limit.
 
 The workspace's dotted name is repeated in `name:` so a checkout knows which workspace it is; names
 are unique (give a folder a `short-name` that no sibling's name or short name clashes with). Files
