@@ -17,6 +17,6 @@
 100644 5e568db69d3626abb2b7d7648df7a7fed07524eb	.agents/skills/open-pr/SKILL.md	software/application-software/workspace-inherit/.claude/skills/open-pr/SKILL.md
 100755 61f377fef63daa10c443129df6a49571fdbeb658	.agents/skills/open-pr/scripts/pr-checks.sh	software/application-software/workspace-inherit/.claude/skills/open-pr/scripts/pr-checks.sh
 100644 517c8e81062d45912f8b45488b0fd280590227bb	.agents/skills/report-spike/SKILL.md	software/application-software/workspace-inherit/.claude/skills/report-spike/SKILL.md
-100644 996f4e653f7cc16641147cd5473078c104158c42	.agents/skills/setup-workspace/SKILL.md	software/workspace-inherit/.claude/skills/setup-workspace/SKILL.md
+100644 1d896b75fac2032648b8c1cf434c4d494a9b3a36	.agents/skills/setup-workspace/SKILL.md	software/workspace-inherit/.claude/skills/setup-workspace/SKILL.md
 100644 60115a7745989947e10eaded8df1a1a596fac56e	.agents/skills/switch-workspace/SKILL.md	software/workspace-inherit/.claude/skills/switch-workspace/SKILL.md
 100644 22b65272d4686854aad87a6efe289c046d369424	.agents/skills/update-pr/SKILL.md	software/application-software/workspace-inherit/.claude/skills/update-pr/SKILL.md
