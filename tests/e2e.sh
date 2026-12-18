@@ -822,6 +822,12 @@ for folder in "$A" "$CX"; do
   [ -f "$t/staged-native/$folder/workspace.generated" ] || fail "staging lacks ownership metadata"
   [ ! -e "$d/$folder/workspace.generated" ] || fail "staging wrote a ledger to main"
 done
+for skill in "$t/staged-native/$A/.claude" "$t/staged-native/$CX/.agents"; do
+  ticket=$skill/skills/create-ticket/SKILL.md
+  { grep -qF 'unassigned by default' "$ticket" && grep -qF 'user names assignees' "$ticket" &&
+    ! grep -qF 'the user as assignee' "$ticket"; } || fail "create-ticket lost explicit assignment rules in $ticket"
+done
+ok "Claude and Codex create-ticket skills leave new tickets unassigned unless the user names someone"
 [ ! -e "$d/$CX/.agents/skills/journal/SKILL.md" ] || fail "staging wrote inherited skills to main"
 cmp -s "$d/software/workspace-inherit/docs/C++/@config.md" "$t/staged-native/$CX/docs/C++/@config.md" || fail "staging rejected or changed supported +/@ filenames"
 cmp -s "$d/software/workspace-inherit/docs/BODY.codex.md" "$t/staged-native/$CX/docs/BODY.codex.md" || fail "a BODY filename outside a skill was incorrectly omitted"
