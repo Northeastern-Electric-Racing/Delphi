@@ -64,4 +64,6 @@ How every ticket reads, on any project:
 
 Check for open duplicates. If the user wants it filed directly, file it without showing a draft. Otherwise show the full draft (title, type if any, labels, parent, body) in the chat, not only in a file, and file or edit only what the user OKs.
 
-Use the REST API (GraphQL may be blocked): POST repos/<owner>/<repo>/issues with title, body, labels, the issue type from the table, and the user as assignee (on a spike, whoever will run it; ask), then, if it has a parent, POST repos/<owner>/<repo>/issues/<parent>/sub_issues with the new issue's id. If it waits on another issue, POST repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by with the blocking issue's id. Report the URL.
+Use the REST API (GraphQL may be blocked). POST repos/<owner>/<repo>/issues with title, body, labels, and the issue type from the table. Leave new tickets, including spikes, unassigned by default. If the user names assignees, include their GitHub usernames in `assignees`. Otherwise omit that field.
+
+If the ticket has a parent, POST repos/<owner>/<repo>/issues/<parent>/sub_issues with the new issue's id. If it waits on another issue, POST repos/<owner>/<repo>/issues/<n>/dependencies/blocked_by with the blocking issue's id. Report the URL.
