@@ -62,6 +62,31 @@ merge commit or squash, never rebase. Never push to `ws/*` or
 workspace. Fix it in a PR into `ws/<name>`: on a branch cut from `ws/<name>`, run
 `git merge -Xsubtree=<folder> origin/main`, resolve, commit.
 
+## Codex Cloud (experimental)
+
+For a standalone Codex workspace, start a [cloud environment](https://learn.chatgpt.com/docs/environments/cloud-environments)
+with a dedicated checkout of Northeastern-Electric-Racing/Delphi. Choose **Get started** and tell the setup chat
+
+> From Delphi main, run `bash tools/codex-cloud.sh s.app.argos.default-codex`.
+> Use its output to configure this environment. Test both fields and show me the result before publishing.
+
+You can also run that command locally on main and paste the output into setup. Review the requested
+GitHub repositories and network access, keep sharing private and publish after both checks pass.
+Open two fresh tasks and ask each to run the Start skill before doing any setup. Compare the reported
+revisions and check that neither task installs dependencies. For Argos this tests the Angular client.
+The prepared worktree is disposable. Create a new worktree for ticket work.
+
+The generator reads `workspace.yml` after CI creates `ws/<name>`. It supports GitHub HTTPS remotes
+and an optional link to main. Other links would need their own access review. The Install script
+switches the dedicated checkout to the workspace branch and runs Delphi setup. The Start skill
+checks the restored checkout offline. Codex handles access and publication.
+
+New Codex workspaces use their project's optional [codex-cloud/](software/application-software/argos/codex-cloud/)
+at generation time. A workspace can replace it with its own `.codex/cloud/`. Put setup instructions
+in `setup.md` and Bash commands in `install.sh` and `check.sh`. Keep secrets in provider settings.
+These are Delphi inputs. To update the saved fields, edit the environment, repeat the setup prompt
+and republish. A changed manifest invalidates the old fields.
+
 ## workspace.yml
 
 ```yaml
