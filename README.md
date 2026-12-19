@@ -118,13 +118,18 @@ shells and sub-agents initialize the same layout.
 
 ## Cloud environments
 
+`.delphi/cloud.sh` is the shared base of a workspace in any harness's cloud: with no argument it
+prepares the workspace (`setup.sh`, then the workspace's `cloud/setup.sh`, the project's own
+preparation), `repos` and `refs` list the GitHub repos it needs, and `check` runs the project's
+`cloud/check.sh` smoke test. A project keeps both hooks in its `workspace-inherit/cloud/`. Each
+harness adds only its own steps on top.
+
 To run a workspace in Claude Code cloud sessions, start a cloud session on its `ws/<name>` branch and
 ask for the `cloud-environment` skill. It attaches the project's repos and creates a personal
-environment, one per project, whose setup script runs `.delphi/cloud.sh`: the Delphi marketplace,
-`setup.sh`, then the workspace's `cloud/setup.sh`, the project's own preparation, kept in its
-`workspace-inherit/cloud/setup.sh`. The environment caches the result for about two days. A session
-started with only Delphi gets the code repos from the session-start hook, which (`.delphi/cloud.sh
-session`) tells the agent to attach them; in auto mode that needs no prompt.
+environment, one per project, whose setup script runs `.delphi/cloud.sh`, which also adds the Delphi
+marketplace there. The environment caches the result for about two days. A session started with only
+Delphi gets the code repos from the session-start hook, which (`.delphi/cloud.sh session`) tells the
+agent to attach them; in auto mode that needs no prompt.
 
 ## Versions
 

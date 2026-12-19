@@ -21,4 +21,4 @@
 2.1.0 84b00128fc22 add a harness-independent per-command workspace bootstrap for Codex
 2.1.1 66714104d7a3 new-worktree.sh passes a <base> only on origin as origin/<base> (Git 2.43 checked out <base> instead of -b) and fails unless the worktree is on <branch> (#85)
 2.2.0 3c6afd55ccb1 allow per-link workspace depth with ancestor limits and cycle detection
-2.3.0 9d084c6aee50 cloud.sh prepares a workspace in a cloud environment's setup script (the Delphi marketplace, setup.sh, then the workspace's cloud/setup.sh) and, as a session-start hook, has a cloud session attach the workspace's code repos
+2.3.0 14afd43ef8bc cloud.sh is a workspace's shared base in any harness's cloud: it prepares the workspace in a cloud environment's setup script (setup.sh, then the workspace's cloud/setup.sh; the Delphi marketplace for Claude Code), lists its GitHub repos and references, runs the project's cloud/check.sh, and, as a session-start hook, has a Claude cloud session attach the workspace's code repos
