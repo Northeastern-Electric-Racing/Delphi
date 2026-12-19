@@ -96,6 +96,9 @@ settings() { # <folder> <workspace.yml>
   printf ',\n  "hooks": {\n    "SessionStart": [\n      {\n        "hooks": [\n          {\n            "type": "command",\n'
   # shellcheck disable=SC2016 # the hook expands them, not this script
   printf '            "command": "bash \\"$CLAUDE_PROJECT_DIR/.delphi/paths.sh\\" >> \\"$CLAUDE_ENV_FILE\\""\n'
+  # in a cloud session, a note telling the agent to attach the workspace's code repos (.delphi/cloud.sh)
+  printf '          },\n          {\n            "type": "command",\n'
+  printf '            "command": "bash \\"$CLAUDE_PROJECT_DIR/.delphi/cloud.sh\\" session"\n'
   printf '          }\n        ]\n      }\n    ]\n  }'
   if [ -n "${list// /}" ]; then
     printf ',\n  "extraKnownMarketplaces": {\n    "delphi": {\n      "source": {\n        "source": "github",\n'

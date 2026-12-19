@@ -122,7 +122,9 @@ To run a workspace in Claude Code cloud sessions, start a cloud session on its `
 ask for the `cloud-environment` skill. It attaches the project's repos and creates a personal
 environment, one per project, whose setup script runs `.delphi/cloud.sh`: the Delphi marketplace,
 `setup.sh`, then the workspace's `cloud/setup.sh`, the project's own preparation, kept in its
-`workspace-inherit/cloud/setup.sh`. The environment caches the result for about two days.
+`workspace-inherit/cloud/setup.sh`. The environment caches the result for about two days. A session
+started with only Delphi gets the code repos from the session-start hook, which (`.delphi/cloud.sh
+session`) tells the agent to attach them; in auto mode that needs no prompt.
 
 ## Versions
 
