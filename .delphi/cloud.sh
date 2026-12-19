@@ -12,9 +12,10 @@
 #     to read) in workspace.yml, one owner/name (lowercase) a line; other hosts are left out.
 #   check: runs the workspace's cloud/check.sh if it has one, the project's smoke test of a prepared
 #     workspace (no fetching or installing), and exits with its status.
-#   session: the session-start hook's note (ci/plugins.sh): in a Claude cloud session
-#     (CLAUDE_CODE_REMOTE), tells the agent to attach the code repos, which a session started with only
-#     Delphi lacks; else nothing.
+#   session: the session-start hook (ci/plugins.sh), in a Claude cloud session (CLAUDE_CODE_REMOTE)
+#     only: adds the workspace's cloud/env.sh output, if it has one (export lines, such as the PATH of
+#     the toolchain versions the project asks for), to $CLAUDE_ENV_FILE so every shell gets them, and
+#     tells the agent to attach the code repos, which a session started with only Delphi lacks.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 [ -f workspace.yml ] || { [ -n "${1:-}" ] || echo "cloud: no workspace.yml here (on main?); nothing to prepare" >&2; exit 0; }
@@ -38,6 +39,9 @@ case "${1:-}" in
     exit ;;
   session)
     [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0
+    if [ -f cloud/env.sh ] && [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+      (. .delphi/paths.sh && bash cloud/env.sh) >>"$CLAUDE_ENV_FILE" || echo "cloud: cloud/env.sh failed" >&2
+    fi
     list=$(repos repos 2>/dev/null | paste -sd ' ' -)
     [ -n "$list" ] || exit 0
     echo "Cloud session: before other work, attach this workspace's code repos (skip any already attached) with add_repo, access \"push\": $list. If one is refused, relay the reason and carry on without it."
