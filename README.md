@@ -123,7 +123,8 @@ prepares the workspace (`setup.sh`, then the workspace's `cloud/setup.sh`, the p
 preparation), `repos` and `refs` list the GitHub repos it needs, and `check` runs the project's
 `cloud/check.sh` smoke test. A project keeps these hooks in its `workspace-inherit/cloud/`, with an
 optional `cloud/env.sh` that prints export lines for every shell (Claude Code's session-start hook
-adds them), such as the Node version the project asks for. Each harness adds only its own steps on
+adds them, and the setup script writes them to `/etc/profile.d` for login shells), such as the Node
+version the project asks for. Each harness adds only its own steps on
 top.
 
 To run a workspace in Claude Code cloud sessions, start a cloud session on its `ws/<name>` branch and

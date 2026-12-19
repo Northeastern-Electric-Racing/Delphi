@@ -7,7 +7,8 @@
 #     plugin marketplace, which cloud sessions skip in project settings. Then it runs setup.sh (repos,
 #     worktrees, references, plugins) and the workspace's cloud/setup.sh if it has one: the project's
 #     own preparation (system packages, dependencies), inherited from its workspace-inherit/ and run
-#     from the root with .delphi/paths.sh's variables set. Safe to re-run.
+#     from the root with .delphi/paths.sh's variables set. The workspace's cloud/env.sh exports, if any,
+#     also go to /etc/profile.d for login shells. Safe to re-run.
 #   repos, refs: print the GitHub repos under `repos:` (code to change) or `references-git:` (sources
 #     to read) in workspace.yml, one owner/name (lowercase) a line; other hosts are left out.
 #   check: runs the workspace's cloud/check.sh if it has one, the project's smoke test of a prepared
@@ -57,6 +58,10 @@ if [ -n "$repo" ] && command -v claude >/dev/null; then
   claude plugin marketplace add "$repo" || echo "cloud: could not add the Delphi plugin marketplace" >&2
 fi
 bash .delphi/setup.sh || echo "cloud: setup.sh failed; continuing" >&2
+# cloud/env.sh's exports for login shells too, whose /etc/profile.d (read in name order) can reset them
+if [ -f cloud/env.sh ] && [ -w /etc/profile.d ]; then
+  (. .delphi/paths.sh && bash cloud/env.sh) >/etc/profile.d/zz-delphi-cloud.sh || echo "cloud: cloud/env.sh failed" >&2
+fi
 if [ -f cloud/setup.sh ]; then
   (. .delphi/paths.sh && bash cloud/setup.sh) || echo "cloud: cloud/setup.sh failed; continuing" >&2
 fi
