@@ -116,6 +116,15 @@ Codex workspaces do not enable Delphi's Claude plugin sets.
 Generated Codex skills include the complete helper invocation in each script command, so fresh
 shells and sub-agents initialize the same layout.
 
+## Claude Code cloud
+
+A Claude Code cloud environment can run a workspace with no setup per session. Create a personal
+environment for the Delphi repository, keep **Limited** network with package managers allowed, and
+paste `software/application-software/argos/claude-cloud/setup.sh` as its setup script. Start sessions
+on the workspace's `ws/<name>` branch. The script runs `.delphi/setup.sh`, installs the Delphi plugin
+and Argos dependencies, and the environment caches the result for about two days, so repositories
+and `develop` can lag by up to that long.
+
 ## Versions
 
 `.delphi/manifest.yml` lists Delphi's own files under a `version:` (MAJOR.MINOR.PATCH), and
