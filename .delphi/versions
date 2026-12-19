@@ -21,3 +21,4 @@
 2.1.0 84b00128fc22 add a harness-independent per-command workspace bootstrap for Codex
 2.1.1 66714104d7a3 new-worktree.sh passes a <base> only on origin as origin/<base> (Git 2.43 checked out <base> instead of -b) and fails unless the worktree is on <branch> (#85)
 2.2.0 3c6afd55ccb1 allow per-link workspace depth with ancestor limits and cycle detection
+2.3.0 1d83dfda38f7 cloud.sh prepares a workspace in a cloud environment's setup script: adds the Delphi marketplace, runs setup.sh, then the workspace's cloud/setup.sh
