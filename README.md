@@ -118,18 +118,11 @@ shells and sub-agents initialize the same layout.
 
 ## Cloud environments
 
-A Claude Code cloud environment can run any workspace with no setup per session. Create one personal
-environment per project for the Delphi repository, keep **Limited** network with package managers
-allowed, and use this as its setup script (it starts in the folder that holds the checkout):
-
-```bash
-for d in */; do [ ! -f "$d.delphi/cloud.sh" ] || bash "$d.delphi/cloud.sh"; done; exit 0
-```
-
-Start sessions on a workspace's `ws/<name>` branch. `.delphi/cloud.sh` adds the Delphi marketplace,
-runs `setup.sh`, then the workspace's `cloud/setup.sh`, the project's own preparation, kept in its
-`workspace-inherit/cloud/setup.sh`. The environment caches the result for about two days, built from
-the branch of the session that built it, so repos and default-branch worktrees can lag that long.
+To run a workspace in Claude Code cloud sessions, start a cloud session on its `ws/<name>` branch and
+ask for the `cloud-environment` skill. It attaches the project's repos and creates a personal
+environment, one per project, whose setup script runs `.delphi/cloud.sh`: the Delphi marketplace,
+`setup.sh`, then the workspace's `cloud/setup.sh`, the project's own preparation, kept in its
+`workspace-inherit/cloud/setup.sh`. The environment caches the result for about two days.
 
 ## Versions
 
