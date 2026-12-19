@@ -7,6 +7,7 @@ set -uo pipefail
 apt-get install -y -q libpq-dev || { apt-get update -q && apt-get install -y -q libpq-dev; } || true
 w=$DELPHI_WORKTREES/argos/develop
 [ -d "$w" ] || exit 0
+eval "$(bash cloud/env.sh)" # the Node version Argos asks for, as every session's shells get it
 (cd "$w/angular-client" && npm ci --no-audit --no-fund) &
 (cd "$w/scylla-server" && cargo fetch) &
 wait
