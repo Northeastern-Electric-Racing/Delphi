@@ -132,7 +132,9 @@ ask for the `cloud-environment` skill. It attaches the project's repos and creat
 environment, one per project, whose setup script runs `.delphi/cloud.sh`, which also adds the Delphi
 marketplace there. The environment caches the result for about two days. A session started with only
 Delphi gets the code repos from the session-start hook, which (`.delphi/cloud.sh session`) tells the
-agent to attach them; in auto mode that needs no prompt.
+agent to attach them; in auto mode that needs no prompt. The hook also puts a session branch that a
+rebuilt container started from `ws/<name>`'s tip back on its pushed copy, when none of its commits
+are only local.
 
 ## Versions
 
