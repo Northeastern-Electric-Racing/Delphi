@@ -132,7 +132,9 @@ ask for the `cloud-environment` skill. It attaches the project's repos and creat
 environment, one per project, whose setup script runs `.delphi/cloud.sh`, which also adds the Delphi
 marketplace there. The environment caches the result for about two days. A session started with only
 Delphi gets the code repos from the session-start hook, which (`.delphi/cloud.sh session`) tells the
-agent to attach them; in auto mode that needs no prompt.
+agent to attach them; in auto mode that needs no prompt. In a cached workspace the hook also tells the
+agent to run `.delphi/cloud.sh check` first, which brings it up to date (`refresh`: the preparation
+again, which skips what is current, such as dependencies whose lockfile hasn't changed).
 
 ## Versions
 
