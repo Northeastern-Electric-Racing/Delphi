@@ -13,7 +13,7 @@ Run this in a cloud session on the workspace's branch (`ws/<name>`). It needs th
 
    It gives the environment's `name`, its `repositories` (Delphi first, then the code repos under `repos:` in `workspace.yml`) and its one-line `setup_script`, the same for every project: it runs `.delphi/cloud.sh`, which adds the Delphi plugin marketplace, runs `.delphi/setup.sh`, then the workspace's `cloud/setup.sh` (the project's own preparation, from its `workspace-inherit/`).
 2. Attach each code repo to this session: `add_repo` with `access: "push"`, so sessions can push and open PRs. If one is refused, relay the reason and leave it out of the environment.
-3. Call `list_environments`. If one already has the spec's name, stop: tell the user it exists, and that its repos and setup script are changed in the environment's settings (Repositories, Setup script).
+3. Call `list_environments`. If one already has the spec's name, bring it up to date instead of creating one: `get_environment` with its id, then `bash scripts/spec.sh <its repositories>`. Only the repositories follow the workspace (the setup script is the same for every project, and the session's `.delphi/cloud.sh check` brings a cached workspace up to date). If it prints `current`, tell the user so; otherwise tell them to make those changes under the environment's Repositories in its settings, since the environment tools can't change them. Then stop.
 4. Call `get_environment`, say in one sentence what you're about to create, then `create_environment` with:
    - `name` and `repositories` from the spec (only repos now attached), `setup_script` from the spec
    - `scope: "personal"` (one environment per person and project), no `allowed_hosts`, `allow_package_managers: true`, `allow_mcp_servers: true`
