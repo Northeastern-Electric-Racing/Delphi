@@ -3,6 +3,7 @@
 # name (Delphi <project>), repositories (Delphi and the GitHub repos under `repos:` in workspace.yml,
 # as owner/name) and setup_script (one line, the same for every project, that runs .delphi/cloud.sh).
 # For Codex include the reference repos and print the Install script and Start skill separately.
+# --draft prints only the two Codex onboarding fields, leaving access and other settings intact.
 # --workspace <name> reads a Codex workspace on main without switching the caller.
 # spec.sh <owner/name>...: given an existing environment's repositories, prints instead what changed:
 # `add: ...` and `remove: ...` (each only when not empty), or `current` when they already match.
@@ -33,6 +34,18 @@ if [ "$adapter" = codex ]; then
   refs=$(bash .delphi/cloud.sh refs "$manifest" | paste -sd ' ' -)
   repos=$repos${refs:+ $refs}
 fi
+if [ "$adapter" = codex ]; then
+  case "$name" in '' | [-.]* | *[!a-z0-9.-]*) echo "spec: invalid workspace name" >&2; exit 1 ;; esac
+  # The setup shell may start at the parent of the native Delphi mount.
+  install="if [ ! -f .delphi/codex-cloud.sh ]; then cd Delphi || exit 1; fi; bash .delphi/codex-cloud.sh install $name"
+  start="Work in the Delphi checkout for ws/$name even if its local branch is called work. Read AGENTS.md and run bash .delphi/codex-cloud.sh start $name before working. Stop and report any failure."
+  if [ "${1:-}" = --draft ]; then
+    [ "$#" = 1 ] || { echo "spec: --draft takes no repository arguments" >&2; exit 1; }
+    # Only the validated workspace name varies. No repository paths, credentials or user text.
+    printf '{"config":{"install_script":"%s","start_skill":"%s"}}\n' "$install" "$start"
+    exit 0
+  fi
+fi
 if [ "$#" -gt 0 ]; then
   have=$(printf '%s\n' "$@" | tr '[:upper:]' '[:lower:]' | sort -u) want=$(tr ' ' '\n' <<<"$repos" | sort -u)
   add=$(comm -13 <(echo "$have") <(echo "$want") | paste -sd ' ' -)
@@ -45,8 +58,8 @@ fi
 if [ "$adapter" = codex ]; then
   echo "name: Delphi $name"
   echo "repositories: $repos"
-  echo "install_script: bash .delphi/codex-cloud.sh install $name"
-  echo "start_skill: From the Delphi root, read AGENTS.md and run bash .delphi/codex-cloud.sh start $name before working. Stop and report any failure."
+  echo "install_script: $install"
+  echo "start_skill: $start"
   exit 0
 fi
 echo "name: Delphi $project"

@@ -98,6 +98,7 @@ settings() { # <folder> <workspace.yml>
   printf '            "command": "bash \\"$CLAUDE_PROJECT_DIR/.delphi/paths.sh\\" >> \\"$CLAUDE_ENV_FILE\\""\n'
   # in a cloud session, a note telling the agent to attach the workspace's code repos (.delphi/cloud.sh)
   printf '          },\n          {\n            "type": "command",\n'
+  # shellcheck disable=SC2016 # the hook expands the project directory
   printf '            "command": "bash \\"$CLAUDE_PROJECT_DIR/.delphi/cloud.sh\\" session"\n'
   printf '          }\n        ]\n      }\n    ]\n  }'
   if [ -n "${list// /}" ]; then

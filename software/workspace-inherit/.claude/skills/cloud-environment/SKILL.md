@@ -13,14 +13,23 @@ environment in a dedicated Delphi checkout. Use the workspace branch as the task
 The repository list includes read-only references for GitHub access. Enable package
 manager domains for project dependencies. Keep credentials in provider settings.
 
-- In a setup chat, follow the onboarding skill when available. Read the draft first.
-  If offered, use `update_environment_config_draft` for the supported fields. Preserve
-  unrelated settings. Compare the repository selection with `bash scripts/spec.sh <owner/repo> ...`
-  before replacing any list. Run the Install script and Start skill in the setup machine.
-  Report failures and leave publication to the user.
+- In a native setup chat, follow the onboarding skill when available. Use
+  `cloud_environment_onboarding.read_environment_config_draft` to check the target first.
+  Keep existing environments for Delphi main separate. In the dedicated workspace draft,
+  check out the selected `ws/<name>` revision of Delphi at the Delphi mount. Inspect the
+  actual commit and mount of each checkout. Compare the selection with
+  `bash scripts/spec.sh <owner/repo> ...` and review access changes separately. Preserve
+  other entries when the provider requires a full repository list.
+- Run `bash scripts/spec.sh --draft` (on main, `bash tools/codex-cloud.sh <workspace> --draft`).
+  Its JSON is the arguments for `cloud_environment_onboarding.update_environment_config_draft`
+  when that tool supports partial updates. Verify the current tool schema and mount.
+  Apply just the install and start fields. Read the draft back to confirm both.
+  Run the Install script and Start skill on the setup machine, report failures and
+  leave publication to the user. Saving the draft alone does not prepare the machine.
 - In a regular cloud task use `environment_status` when available. A `request_changes`
   proposal affects the running machine. If draft tools are absent, give the user the
-  field values for Settings → Codex Cloud → Environments. Never claim the environment was saved.
+  setup prompt for a new private environment under Settings → Codex Cloud → Environments.
+  Never claim the environment was saved.
 - After publication, verify readiness in a fresh task. Recheck repository access after
   manifest changes. The saved commands stay the same for this workspace.
 

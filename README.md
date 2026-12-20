@@ -143,14 +143,20 @@ Run `bash tools/codex-cloud.sh s.app.argos.default-codex` on main, or use the
 and give the same settings for a dedicated [Codex Cloud environment](https://learn.chatgpt.com/docs/environments/cloud-environments).
 Use GitHub HTTPS URLs and a standalone workspace with at most a link to main.
 
-1. In **Settings → Codex Cloud → Environments**, create a private environment with
-   Delphi as the working checkout. Allow access to the listed repositories and package
-   managers. Argos needs Node 24, Rust downloads and the PostgreSQL client library.
-2. In setup, use the generated Install script and Start skill fields. Run both from
-   the Delphi root before publishing. The install command selects the workspace
-   branch in a clean main checkout. The Start skill runs on the workspace and
-   explicitly refreshes it before checking, even when the snapshot includes a previous
-   success. Each uses the shared project hooks. Failures point to the refresh log.
+1. Once the workspace branch has synced, choose **Work in → Cloud → Create environment**.
+   Select Delphi, choose **Get started** and send this in the setup chat for a new private draft.
+
+   > Prepare Delphi workspace s.app.argos.default-codex. Use its cloud-environment skill
+   > on the workspace branch to configure and test this draft. Show me the results before publishing.
+
+2. Review repository access and package manager domains. Argos needs Node 24, Rust
+   downloads and the PostgreSQL client library. The setup agent can use
+   `bash tools/codex-cloud.sh s.app.argos.default-codex --draft` on main for the
+   onboarding tool's two fields. This JSON is for the tool inside setup. It doesn't
+   replace repository permissions or require a file upload. Mount Delphi as `Delphi`
+   on the selected workspace revision. The local branch can be named `work`.
+   Test both fields before publishing. The Start skill refreshes before checking
+   even when a snapshot contains a previous success. Failures point to the refresh log.
 3. Verify the Start skill in a new task. Run the generator again with the environment's
    current owner/repo names after the workspace argument to see which repositories
    need access changes. Review them in settings. The commands stay the same across

@@ -21,7 +21,10 @@ render=author/tools/codex-cloud.sh
 "$render" "$name" >message
 grep -q 'northeastern-electric-racing/argos ' message
 grep -q 'socketio/socket.io' message
-grep -Fx "install_script: bash .delphi/codex-cloud.sh install $name" message
+grep -F "bash .delphi/codex-cloud.sh install $name" message
+"$render" "$name" --draft >draft
+grep -F '"config":{"install_script":' draft
+grep -F '"start_skill":' draft
 grep -F "bash .delphi/codex-cloud.sh start $name " message
 folder=author/software/application-software/argos/workspaces/default-codex
 if "$render" s.app.argos.argos-dev || "$render" s.app.hub-codex || "$render" unknown; then exit 1; fi
@@ -58,15 +61,17 @@ echo ci >>"$HOME/installs"
 NPM
 chmod +x bin/*
 export PATH="$t/bin:$PATH"
-git clone -q --single-branch origin.git task
+git clone -q --single-branch origin.git Delphi
+sed -n 's/^install_script: //p' message >install
+bash install
 (
-  cd task
-  bash .delphi/codex-cloud.sh install "$name"
+  cd Delphi
   [ "$(git branch --show-current)" = "ws/$name" ]
   test -s .agents/skills/implement/SKILL.md
   spec="$PWD/.agents/skills/cloud-environment/scripts/spec.sh"
   bash "$PWD/.delphi/exec.sh" bash "$spec" >../native
   diff -u ../message ../native
+  bash "$PWD/.delphi/exec.sh" bash "$spec" --draft | cmp - ../draft
   bash .delphi/codex-cloud.sh start "$name"
   [ "$(wc -l <../installs)" -eq 1 ]
   if bash .delphi/codex-cloud.sh start wrong; then exit 1; fi
