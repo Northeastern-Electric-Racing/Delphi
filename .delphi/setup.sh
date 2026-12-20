@@ -57,9 +57,15 @@ list=$(awk '
   s { sub(/^[[:space:]]+/, ""); sub(/[[:space:]]+#.*$/, ""); n = index($0, ":")
       if (n) print s, substr($0, 1, n - 1), substr($0, n + 1) }' workspace.yml)
 
+# A Codex snapshot must not pass readiness with missing or stale checkouts.
+incomplete() {
+  echo "setup: $*" >&2
+  if [ "${DELPHI_CLOUD_STRICT:-}" = 1 ]; then exit 1; fi
+}
+
 readonly_copy() { # <dir> <url> [<ref>]: shallow, detached, push-disabled checkout at <dir>
   local dir=$1
-  [ ! -f "$dir/.git" ] || { echo "setup: $dir is a worktree, not a read-only copy; skipping it" >&2 && return; }
+  [ ! -f "$dir/.git" ] || { incomplete "$dir is a worktree, not a read-only copy; skipping it" && return; }
   [ -d "$dir/.git" ] || { git init -q "$dir" && git -C "$dir" remote add origin "$2"; }
   git -C "$dir" remote set-url origin "$2"
   git -C "$dir" remote set-url --push origin DISABLED-read-only-copy
@@ -67,7 +73,7 @@ readonly_copy() { # <dir> <url> [<ref>]: shallow, detached, push-disabled checko
     git -C "$dir" checkout -q --detach FETCH_HEAD; then
     echo "$dir: at ${3:-default branch} ($(git -C "$dir" rev-parse --short HEAD))"
   else
-    echo "setup: could not update $dir to ${3:-the default branch}" >&2
+    incomplete "could not update $dir to ${3:-the default branch}"
   fi
 }
 
@@ -75,15 +81,15 @@ link() { # <name>|main: a clone of Delphi on that workspace's branch (ws/<name>)
   case "$ancestors" in *" $1 "*) return 0 ;; esac
   local dir=workspaces/$1 ref=ws/$1
   [ "$1" != main ] || ref=main
-  [ ! -f "$dir/.git" ] || { echo "setup: $dir is a worktree, not a clone; skipping it" >&2 && return; }
+  [ ! -f "$dir/.git" ] || { incomplete "$dir is a worktree, not a clone; skipping it" && return; }
   if [ ! -d "$dir/.git" ]; then
     git clone -q --branch "$ref" "$(git remote get-url origin)" "$dir" </dev/null ||
-      { echo "setup: could not clone $ref into $dir" >&2 && return; }
+      { incomplete "could not clone $ref into $dir" && return; }
   elif [ "$(git -C "$dir" branch --show-current)" != "$ref" ]; then # switched away: back to its own branch first
     bash "$dir/.delphi/switch.sh" "$1" </dev/null >/dev/null ||
-      { echo "setup: could not switch $dir back to $ref; left it as it is" >&2 && return; }
+      { incomplete "could not switch $dir back to $ref; left it as it is" && return; }
   fi
-  git -C "$dir" pull -q --ff-only origin "$ref" </dev/null || echo "setup: could not pull $ref into $dir (see git -C $dir status)" >&2
+  git -C "$dir" pull -q --ff-only origin "$ref" </dev/null || incomplete "could not pull $ref into $dir (see git -C $dir status)"
   echo "$dir: on $ref ($(git -C "$dir" rev-parse --short HEAD))"
   [ ! -f "$dir/workspace.yml" ] ||
     bash "$dir/.delphi/setup.sh" </dev/null >/dev/null || echo "setup: $dir's own setup failed (bash $dir/.delphi/setup.sh)" >&2
@@ -94,7 +100,7 @@ while read -r kind name url ref; do
   case "$name" in . | .. | *[!A-Za-z0-9._-]*) echo "setup: skipping unsafe repo name '$name'" >&2 && continue ;; esac
   if [ "$kind" = ref ]; then readonly_copy "references/$name" "$url" ${ref:+"$ref"} && continue; fi
   if [ -e "repos/$name" ]; then echo "repos/$name: already present"
-  else git clone -q "$url" "repos/$name" </dev/null || echo "setup: could not clone $url into repos/$name" >&2
+  else git clone -q "$url" "repos/$name" </dev/null || incomplete "could not clone $url into repos/$name"
   fi
   store=worktrees/$name/.bare
   if [ ! -e "$store" ]; then
@@ -104,12 +110,16 @@ while read -r kind name url ref; do
     git -C "$store" remote set-head origin -a >/dev/null </dev/null
   fi
   def=$(git -C "$store" symbolic-ref -q --short refs/remotes/origin/HEAD) ||
-    { echo "setup: $store has no origin/HEAD; skipping its worktree" >&2 && continue; }
+    { incomplete "$store has no origin/HEAD; skipping its worktree" && continue; }
   def=${def#origin/}
   dest=worktrees/$name/$def
+  if [ "${DELPHI_CLOUD_STRICT:-}" = 1 ]; then
+    [ -d "repos/$name/.git" ] || incomplete "missing clone for $name"
+    if [ -e "$dest" ] && [ ! -f "$dest/.git" ]; then incomplete "missing worktree at $dest"; fi
+  fi
   if [ -e "$dest" ]; then continue
   elif git -C "$store" rev-parse -q --verify "refs/heads/$def" >/dev/null; then
-    git -C "$store" worktree add -q "$PWD/$dest" "$def" || echo "setup: could not check out $dest" >&2
+    git -C "$store" worktree add -q "$PWD/$dest" "$def" || incomplete "could not check out $dest"
   else
     git -C "$store" worktree add -q --track -b "$def" "$PWD/$dest" "origin/$def"
   fi

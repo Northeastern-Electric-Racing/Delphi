@@ -79,6 +79,10 @@ bash "$wt/ci/render.sh" "$wt"
 git -C "$wt" add -A "$folder"
 git -C "$wt" commit --quiet -m "New workspace $name"
 git -C "$wt" push --quiet origin "HEAD:refs/heads/$branch"
+cloud=""
+if [ "$adapter" = codex ]; then
+  cloud=" After sync, run \`tools/codex-cloud.sh $name\` on main for the Codex Cloud environment fields."
+fi
 gh pr create --base main --head "$branch" --title "Add workspace $name" --label "by: $by" --body "## Changes
 
 Adds \`$folder/\` from templates/workspace (plus translated project defaults). After merge, CI creates branch ws/$name with its inherited context.
@@ -89,7 +93,7 @@ Adds \`$folder/\` from templates/workspace (plus translated project defaults). A
 
 ## Notes
 
-Before merging, fill in its workspace.yml repos (and list main under workspaces:, recommended, so it can read this project's shared context) and its $instruction.
+Before merging, fill in its workspace.yml repos (and list main under workspaces:, recommended, so it can read this project's shared context) and its $instruction.$cloud
 
 ## Checklist
 

@@ -1748,6 +1748,7 @@ ok "shared GitHub helpers support an explicit REST-proxy capability without harn
   tools/new-workspace.sh --harness codex electrical/firmware fw-codex >/dev/null) || fail "Codex new workspace"
 F=software/electrical/firmware/workspaces/fw-codex
 created=new-workspace/electrical/firmware/fw-codex
+grep -q "tools/codex-cloud.sh s.electrical.firmware.fw-codex" "$t/gh.log" || fail "missing Codex Cloud setup command"
 o show "$created:$F/workspace.yml" | grep -qx 'harness: codex' || fail "default harness not overridden"
 o show "$created:$F/workspace.yml" | grep -q 'fw: https://example.com/fw.git' || fail "project repos lost"
 o show "$created:$F/AGENTS.md" | grep -qx '# Firmware for s.electrical.firmware.fw-codex' || fail "Claude-authored instructions not translated"
@@ -1977,6 +1978,9 @@ rm "$t/dk/down" && (sleep 300 >/dev/null 2>&1 & echo $! >"$st/x.pid") && c=$(cat
   fail "teardown: $out $(cat "$t/dk/log")"
 ok "teardown-storage removes only what run-local recorded, now or on a replaceable timer, and stores the workspace's auto minutes"
 
+
+bash "$src/tests/codex-cloud.sh"
+ok "Codex Cloud setup prepares a standalone workspace and checks reuse offline"
 
 # --- 14. shellcheck, if installed
 if command -v shellcheck >/dev/null; then

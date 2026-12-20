@@ -13,7 +13,7 @@
 #   refresh: the same, logged, for a session started from a prebuilt (cached) workspace that may be
 #     behind its branches and lockfiles.
 #   repos, refs: print the GitHub repos under `repos:` (code to change) or `references-git:` (sources
-#     to read) in workspace.yml, one owner/name (lowercase) a line; other hosts are left out.
+#     to read) in workspace.yml, or a supplied manifest on main. Codex needs GitHub HTTPS URLs.
 #   check: runs the workspace's cloud/check.sh if it has one, the project's smoke test of a prepared
 #     workspace (no fetching or installing), and exits with its status. In a prebuilt workspace it
 #     first runs `refresh`, unless one has succeeded in this container, and fails if it fails.
@@ -24,13 +24,23 @@
 #     workspace was prebuilt, it tells the agent to run `check` first. (A background refresh from the
 #     hook was tried and gets killed in cloud sessions.)
 set -uo pipefail
-cd "$(dirname "$0")/.."
-[ -f workspace.yml ] || { [ -n "${1:-}" ] || echo "cloud: no workspace.yml here (on main?); nothing to prepare" >&2; exit 0; }
+cd "$(dirname "$0")/.." || exit 1
+manifest=workspace.yml
+case "${1:-}" in
+  repos | refs) manifest=${2:-workspace.yml}; [ -f "$manifest" ] || exit 1 ;;
+esac
+[ -f "$manifest" ] || { [ -n "${1:-}" ] || echo "cloud: no workspace.yml here (on main?); nothing to prepare" >&2; exit 0; }
 st=$(git rev-parse --git-dir)/delphi-cloud # prepared: epoch when last prepared; refresh.{log,rc}
 
 repos() { # <section>: owner/name of each GitHub repo under it in workspace.yml
-  awk -v sec="$1:" '/^[^[:space:]#]/ { s = ($1 == sec); next } s && /^[[:space:]]+[^[:space:]#]+:/ { print $2 }' workspace.yml |
+  local adapter
+  adapter=$(awk '/^harness:/ {print $2; exit}' "$manifest")
+  awk -v sec="$1:" '/^[^[:space:]#]/ { s = ($1 == sec); next } s && /^[[:space:]]+[^[:space:]#]+:/ { print $2 }' "$manifest" |
     while IFS= read -r url; do
+      if [ "$adapter" = codex ] && ! [[ $url =~ ^https://github\.com/[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+$ ]]; then
+        echo "cloud: Codex needs plain GitHub HTTPS URLs under $1" >&2
+        exit 1
+      fi
       case "$url" in
         *github.com[/:]*) echo "$url" | sed -E 's#\.git$##; s#/+$##; s#^.*[/:]([^/:]+)/([^/]+)$#\1/\2#' | tr '[:upper:]' '[:lower:]' ;;
         *) echo "cloud: $url is not on GitHub; left out" >&2 ;;
@@ -39,15 +49,19 @@ repos() { # <section>: owner/name of each GitHub repo under it in workspace.yml
 }
 
 case "${1:-}" in
-  repos) repos repos && exit ;;
-  refs) repos references-git && exit ;;
+  repos) repos repos; exit $? ;;
+  refs) repos references-git; exit $? ;;
   check)
     if [ -f "$st/prepared" ] && [ "$(cat "$st/refresh.rc" 2>/dev/null)" != 0 ]; then
       echo "cloud: bringing the prebuilt workspace up to date first (log: $st/refresh.log)" >&2
       bash .delphi/cloud.sh refresh || { echo "cloud: the refresh failed; see $st/refresh.log" >&2 && exit 1; }
     fi
     [ -f cloud/check.sh ] || { echo "cloud: no cloud/check.sh in this workspace; nothing to check" >&2; exit 0; }
-    (. .delphi/paths.sh && bash cloud/check.sh)
+    (
+      . .delphi/paths.sh
+      if [ -f cloud/env.sh ]; then eval "$(bash cloud/env.sh)"; fi
+      bash cloud/check.sh
+    )
     exit ;;
   session)
     [ "${CLAUDE_CODE_REMOTE:-}" = true ] || exit 0

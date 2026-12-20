@@ -136,6 +136,36 @@ agent to attach them; in auto mode that needs no prompt. In a cached workspace t
 agent to run `.delphi/cloud.sh check` first, which brings it up to date (`refresh`: the preparation
 again, which skips what is current, such as dependencies whose lockfile hasn't changed).
 
+### Codex Cloud (experimental)
+
+Run `bash tools/codex-cloud.sh s.app.argos.default-codex` on main, or use the
+`cloud-environment` skill on the workspace branch. Both read the current manifest
+and give the same settings for a dedicated [Codex Cloud environment](https://learn.chatgpt.com/docs/environments/cloud-environments).
+Use GitHub HTTPS URLs and a standalone workspace with at most a link to main.
+
+1. Once the workspace branch has synced, choose **Work in → Cloud → Create environment**.
+   Select Delphi, choose **Get started** and send this in the setup chat for a new private draft.
+
+   > Prepare Delphi workspace s.app.argos.default-codex. Use its cloud-environment skill
+   > on the workspace branch to configure and test this draft. Show me the results before publishing.
+
+2. Review repository access and package manager domains. Argos needs Node 24, Rust
+   downloads and the PostgreSQL client library. The setup agent can use
+   `bash tools/codex-cloud.sh s.app.argos.default-codex --draft` on main for the
+   onboarding tool's two fields. This JSON is for the tool inside setup. It doesn't
+   replace repository permissions or require a file upload. Mount Delphi as `Delphi`
+   on the selected workspace revision. The local branch can be named `work`.
+   Test both fields before publishing. The Start skill refreshes before checking
+   even when a snapshot contains a previous success. Failures point to the refresh log.
+3. Verify the Start skill in a new task. Run the generator again with the environment's
+   current owner/repo names after the workspace argument to see which repositories
+   need access changes. Review them in settings. The commands stay the same across
+   dependency changes. Republish to update the saved filesystem and test in a new task.
+
+Regular Cloud tasks can inspect their machine and request changes. Use a setup chat
+for persistent preparation. Draft tools depend on the session. Saving a configuration
+alone doesn't capture installed files. No browser extension is required.
+
 ## Versions
 
 `.delphi/manifest.yml` lists Delphi's own files under a `version:` (MAJOR.MINOR.PATCH), and
