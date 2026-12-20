@@ -1120,14 +1120,14 @@ ok "new-worktree.sh makes new branches from the default or <base> (local or only
 # --- 11b. cloud.sh session: a session branch started from ws/<name>'s tip (a rebuilt cloud container) goes back on
 #     its pushed copy when none of its commits are only local; one with a local-only commit, or off the cloud, stays
 git clone -q --bare "$t/origin.git" "$t/cs.git"
-w=$t/cs && git clone -q -b "ws/$BN" "$t/cs.git" "$w"
-git -C "$t/cs.git" branch sess "ws/$BN~1" && git -C "$w" checkout -q -b sess
-cs() { (cd "$w" && CLAUDE_CODE_REMOTE=$1 CLAUDE_ENV_FILE='' bash .delphi/cloud.sh session); }
-cs '' >/dev/null && [ "$(git -C "$w" rev-parse HEAD)" = "$(git -C "$t/cs.git" rev-parse "ws/$BN")" ] || fail "cloud.sh session moved a branch off the cloud"
-out=$(cs true) && grep -q 'put it back on origin/sess' <<<"$out" && [ "$(git -C "$w" rev-parse HEAD)" = "$(git -C "$t/cs.git" rev-parse sess)" ] &&
-  [ "$(git -C "$w" branch --show-current)" = sess ] || fail "cloud.sh session left sess on ws/$BN's tip"
-git -C "$w" checkout -q -b sess2 "origin/ws/$BN" && git -C "$w" commit -q --allow-empty -m local && git -C "$t/cs.git" branch sess2 "ws/$BN~1"
-cs true >/dev/null && [ "$(git -C "$w" log -1 --format=%s)" = local ] || fail "cloud.sh session dropped a local-only commit"
+cw=$t/cs && git clone -q -b "ws/$BN" "$t/cs.git" "$cw"
+git -C "$t/cs.git" branch sess "ws/$BN~1" && git -C "$cw" checkout -q -b sess
+cs() { (cd "$cw" && CLAUDE_CODE_REMOTE=$1 CLAUDE_ENV_FILE='' bash .delphi/cloud.sh session); }
+cs '' >/dev/null && [ "$(git -C "$cw" rev-parse HEAD)" = "$(git -C "$t/cs.git" rev-parse "ws/$BN")" ] || fail "cloud.sh session moved a branch off the cloud"
+out=$(cs true) && grep -q 'put it back on origin/sess' <<<"$out" && [ "$(git -C "$cw" rev-parse HEAD)" = "$(git -C "$t/cs.git" rev-parse sess)" ] &&
+  [ "$(git -C "$cw" branch --show-current)" = sess ] || fail "cloud.sh session left sess on ws/$BN's tip"
+git -C "$cw" checkout -q -b sess2 "origin/ws/$BN" && git -C "$cw" commit -q --allow-empty -m local && git -C "$t/cs.git" branch sess2 "ws/$BN~1"
+cs true >/dev/null && [ "$(git -C "$cw" log -1 --format=%s)" = local ] || fail "cloud.sh session dropped a local-only commit"
 ok "cloud.sh session puts a session branch started from ws/<name>'s tip back on its pushed copy, keeping local-only commits, only in the cloud"
 # skill scripts read the workspace from $DELPHI_ROOT (the session hook evals paths.sh's export line) and every folder from paths.sh
 (. "$w/.delphi/paths.sh" && [ "$DELPHI_ROOT" = "$w" ] && [ "$DELPHI_REPOS" = "$w/repos" ] &&
