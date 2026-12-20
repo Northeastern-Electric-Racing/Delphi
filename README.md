@@ -62,31 +62,6 @@ merge commit or squash, never rebase. Never push to `ws/*` or
 workspace. Fix it in a PR into `ws/<name>`: on a branch cut from `ws/<name>`, run
 `git merge -Xsubtree=<folder> origin/main`, resolve, commit.
 
-## Codex Cloud (experimental)
-
-For a standalone Codex workspace, start a [cloud environment](https://learn.chatgpt.com/docs/environments/cloud-environments)
-with a dedicated checkout of Northeastern-Electric-Racing/Delphi. Choose **Get started** and tell the setup chat
-
-> From Delphi main, run `bash tools/codex-cloud.sh s.app.argos.default-codex`.
-> Use its output to configure this environment. Test both fields and show me the result before publishing.
-
-You can also run that command locally on main and paste the output into setup. Review the requested
-GitHub repositories and network access, keep sharing private and publish after both checks pass.
-Open two fresh tasks and ask each to run the Start skill before doing any setup. Compare the reported
-revisions and check that neither task installs dependencies. For Argos this tests the Angular client.
-The prepared worktree is disposable. Create a new worktree for ticket work.
-
-The generator reads `workspace.yml` after CI creates `ws/<name>`. It supports GitHub HTTPS remotes
-and an optional link to main. Other links would need their own access review. The Install script
-switches the dedicated checkout to the workspace branch and runs Delphi setup. The Start skill
-checks the restored checkout offline. Codex handles access and publication.
-
-New Codex workspaces use their project's optional [codex-cloud/](software/application-software/argos/codex-cloud/)
-at generation time. A workspace can replace it with its own `.codex/cloud/`. Put setup instructions
-in `setup.md` and Bash commands in `install.sh` and `check.sh`. Keep secrets in provider settings.
-These are Delphi inputs. To update the saved fields, edit the environment, repeat the setup prompt
-and republish. A changed manifest invalidates the old fields.
-
 ## workspace.yml
 
 ```yaml
@@ -160,6 +135,30 @@ Delphi gets the code repos from the session-start hook, which (`.delphi/cloud.sh
 agent to attach them; in auto mode that needs no prompt. In a cached workspace the hook also tells the
 agent to run `.delphi/cloud.sh check` first, which brings it up to date (`refresh`: the preparation
 again, which skips what is current, such as dependencies whose lockfile hasn't changed).
+
+### Codex Cloud (experimental)
+
+Run `bash tools/codex-cloud.sh s.app.argos.default-codex` on main, or use the
+`cloud-environment` skill on the workspace branch. Both read the current manifest
+and give the same settings for a dedicated [Codex Cloud environment](https://learn.chatgpt.com/docs/environments/cloud-environments).
+Use GitHub HTTPS URLs and a standalone workspace with at most a link to main.
+
+1. In **Settings → Codex Cloud → Environments**, create a private environment with
+   Delphi as the working checkout. Allow access to the listed repositories and package
+   managers. Argos needs Node 24, Rust downloads and the PostgreSQL client library.
+2. In setup, use the generated Install script and Start skill fields. Run both from
+   the Delphi root before publishing. The install command selects the workspace
+   branch in a clean main checkout. The Start skill runs on the workspace and
+   explicitly refreshes it before checking, even when the snapshot includes a previous
+   success. Each uses the shared project hooks. Failures point to the refresh log.
+3. Verify the Start skill in a new task. Run the generator again with the environment's
+   current owner/repo names after the workspace argument to see which repositories
+   need access changes. Review them in settings. The commands stay the same across
+   dependency changes. Republish to update the saved filesystem and test in a new task.
+
+Regular Cloud tasks can inspect their machine and request changes. Use a setup chat
+for persistent preparation. Draft tools depend on the session. Saving a configuration
+alone doesn't capture installed files. No browser extension is required.
 
 ## Versions
 

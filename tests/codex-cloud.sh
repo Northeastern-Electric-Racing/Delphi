@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercise both fields of the actual Argos setup message against local Git fixtures.
+# Exercise Argos installation, cached startup and drift detection against local Git fixtures.
 set -euo pipefail
 src=$(cd "$(dirname "$0")/.." && pwd)
 t=$(mktemp -d)
@@ -19,21 +19,34 @@ name=s.app.argos.default-codex
 (cd author && ci/sync.sh refresh "$name")
 render=author/tools/codex-cloud.sh
 "$render" "$name" >message
-grep -qx -- '- Northeastern-Electric-Racing/Argos' message
-grep -qx -- '- socketio/socket.io' message
-awk '/^```bash$/ { n++; block=1; next } /^```$/ { block=0 } block {print > ("field" n)}' message
+grep -q 'northeastern-electric-racing/argos ' message
+grep -q 'socketio/socket.io' message
+grep -Fx "install_script: bash .delphi/codex-cloud.sh install $name" message
+grep -F "bash .delphi/codex-cloud.sh start $name " message
+folder=author/software/application-software/argos/workspaces/default-codex
+if "$render" s.app.argos.argos-dev || "$render" s.app.hub-codex || "$render" unknown; then exit 1; fi
 
-# All project URLs resolve to a local fixture. Only Delphi itself has workspace branches.
+# Map the manifest URLs to a fixture, never to GitHub. Simulate a non-root machine.
 git init -q -b develop project
-mkdir -p project/angular-client/src bin
+mkdir -p project/angular-client/src project/scylla-server bin
 echo 'sample' >project/angular-client/src/main.ts
+echo 24 >project/angular-client/.nvmrc
+echo lock >project/angular-client/package-lock.json
+touch project/scylla-server/Cargo.lock
 git -C project add -A
 git -C project commit -qm client
 for tag in socketioxide-v0.18.7 socket.io-client@4.8.1 1.10.1; do git -C project tag "$tag"; done
-while read -r _ slug; do
-  git config --global --add "url.file://$t/project.insteadOf" "https://github.com/$slug.git"
-done < <(grep '^- ' message)
+while read -r url; do
+  git config --global --add "url.file://$t/project.insteadOf" "$url"
+done < <(awk '$2 ~ /^https:/ {print $2}' "$folder/workspace.yml")
 printf '#!/usr/bin/env bash\necho 24\n' >bin/node
+printf '#!/usr/bin/env bash\necho 1000\n' >bin/id
+printf '#!/usr/bin/env bash\nexit 1\n' >bin/dpkg
+touch "$t/libpq.so.5"
+# shellcheck disable=SC2016 # Fixture expands its own environment.
+printf '#!/usr/bin/env bash\necho "$HOME/libpq.so.5"\n' >bin/cc
+# shellcheck disable=SC2016
+printf '#!/usr/bin/env bash\ntest -f "$PQ_LIB_DIR/libpq.so"\n' >bin/cargo
 cat >bin/npm <<'NPM'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -48,31 +61,29 @@ export PATH="$t/bin:$PATH"
 git clone -q --single-branch origin.git task
 (
   cd task
-  bash ../field1
-  bash ../field1
+  bash .delphi/codex-cloud.sh install "$name"
   [ "$(git branch --show-current)" = "ws/$name" ]
-  [ ! -e worktrees/argos/develop/angular-client/node_modules ]
-  echo '# local edit' >>workspace.yml
-  if bash ../field1 || bash ../field2; then exit 1; fi
-  git show HEAD:workspace.yml >workspace.yml
-  export GIT_ALLOW_PROTOCOL=''
-  bash ../field2
-  bash ../field2
+  test -s .agents/skills/implement/SKILL.md
+  spec="$PWD/.agents/skills/cloud-environment/scripts/spec.sh"
+  bash "$PWD/.delphi/exec.sh" bash "$spec" >../native
+  diff -u ../message ../native
+  bash .delphi/codex-cloud.sh start "$name"
+  [ "$(wc -l <../installs)" -eq 1 ]
+  if bash .delphi/codex-cloud.sh start wrong; then exit 1; fi
+  echo updated >>../project/angular-client/package-lock.json
+  git -C ../project commit -qam updated
+  bash .delphi/codex-cloud.sh start "$name"
   [ "$(wc -l <../installs)" -eq 2 ]
-  mv references/zenoh missing
-  if bash ../field2; then exit 1; fi
+  [ "$(git -C worktrees/argos/develop rev-parse HEAD)" = "$(git -C ../project rev-parse HEAD)" ]
+  # A cached clone must not hide a failed fetch.
+  if GIT_ALLOW_PROTOCOL='' bash .delphi/codex-cloud.sh start "$name"; then exit 1; fi
 )
-if "$render" s.app.argos.argos-dev || "$render" s.app.hub-codex || "$render" unknown; then exit 1; fi
-folder=author/software/application-software/argos/workspaces/default-codex
-mkdir -p "$folder/.codex/cloud"
-if "$render" "$name"; then exit 1; fi
-cp author/software/application-software/argos/codex-cloud/* "$folder/.codex/cloud/"
-echo 'custom workspace settings' >"$folder/.codex/cloud/setup.md"
-"$render" "$name" >custom
-grep -qx 'custom workspace settings' custom
-echo '# changed manifest' >>"$folder/workspace.yml"
+sed -i.bak '/^repos:/a\
+  extra: https://github.com/example/extra.git
+' "$folder/workspace.yml"
 "$render" "$name" >changed
-awk '/^```bash$/ {block=1; next} /^```$/ {exit} block' changed >stale
-if (cd task && bash ../stale); then exit 1; fi
+diff -u <(grep -v '^repositories:' message) <(grep -v '^repositories:' changed)
+# shellcheck disable=SC2046 # positional owner/repo arguments
+"$render" "$name" $(sed -n 's/^repositories: //p' message) | grep -qx 'add: example/extra'
 printf 'repos:\n  forbidden: https://token@github.com/org/project.git\n' >>"$folder/workspace.yml"
 if "$render" "$name" >out 2>err || grep -q token out err; then exit 1; fi

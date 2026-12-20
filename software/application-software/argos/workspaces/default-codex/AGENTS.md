@@ -11,6 +11,14 @@ Shell exports may not persist between commands or reach independently launched s
 
 Use the tools available in the current harness for browser verification and GitHub access. If a skill requires unavailable tooling or authentication, report the missing prerequisite and the verification that remains. Delphi does not configure Codex permissions, credentials, MCP servers or host dependencies.
 
+## Codex Cloud
+
+During environment setup use the cloud-environment skill to load this workspace's fields.
+At the start of a cloud task, run the Start skill once before working. If it hasn't run,
+use `bash .delphi/codex-cloud.sh start s.app.argos.default-codex` and report any failure.
+For a fresh shell needing the project toolchain, run
+`eval "$(bash .delphi/exec.sh bash cloud/env.sh)"` from the workspace root.
+
 # Argos
 
 Before working on Argos, read the project rules in

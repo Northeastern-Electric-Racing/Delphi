@@ -81,7 +81,7 @@ git -C "$wt" commit --quiet -m "New workspace $name"
 git -C "$wt" push --quiet origin "HEAD:refs/heads/$branch"
 cloud=""
 if [ "$adapter" = codex ]; then
-  cloud=" After sync, run \`tools/codex-cloud.sh $name\` on main to prepare a Codex Cloud setup message for a standalone workspace."
+  cloud=" After sync, run \`tools/codex-cloud.sh $name\` on main for the Codex Cloud environment fields."
 fi
 gh pr create --base main --head "$branch" --title "Add workspace $name" --label "by: $by" --body "## Changes
 

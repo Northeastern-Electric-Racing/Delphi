@@ -12,5 +12,7 @@ have=$(node -p 'process.versions.node.split(".")[0]')
   "$(git -C "$w" hash-object angular-client/package-lock.json) node$have" ] ||
   { echo "check: develop's node_modules don't match its package-lock.json and Node $have" >&2 && exit 1; }
 (cd "$w/angular-client" && ./node_modules/.bin/prettier --check src/main.ts >/dev/null)
-command -v cargo >/dev/null || { echo "check: cargo missing" >&2 && exit 1; }
+cargo --version
+(cd "$w/scylla-server" && cargo metadata --format-version 1 --locked --offline >/dev/null)
+if [ -n "${PQ_LIB_DIR:-}" ]; then test -f "$PQ_LIB_DIR/libpq.so"; else dpkg -s libpq-dev >/dev/null; fi
 git -C "$w" rev-parse --short HEAD
