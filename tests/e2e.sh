@@ -764,6 +764,7 @@ expect_bad plugins-duplicate "duplicate plugin set" sh -c "printf 'plugins:\n  -
 expect_bad root-script-missing ".delphi/switch.sh: listed in .delphi/manifest.yml but missing" rm .delphi/switch.sh
 expect_bad unlisted ".delphi/extra.sh: in .delphi/ but not listed" touch .delphi/extra.sh
 expect_bad manifest-not-self "must list itself" sed -i.bak '/- .delphi\/manifest.yml/d' .delphi/manifest.yml
+expect_bad manifest-lookalike "must list itself" sed -i.bak 's/manifest\.yml$/manifest-yml/' .delphi/manifest.yml
 expect_bad not-bumped "changed since $V: bump version" sh -c "echo '# x' >>.delphi/setup.sh"
 expect_bad bumped-no-line "add \`$VN " sed -i.bak "s/^version: .*/version: $VN/" .delphi/manifest.yml
 release() { # <version> [<migration slug>]: bump to <version> (with an empty migration) and add its line, as a release would

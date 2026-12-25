@@ -16,10 +16,10 @@ tpl=templates/workspace
 files=$(bash .delphi/version.sh --files 2>/dev/null || true)
 read -r version hash < <(bash .delphi/version.sh 2>/dev/null || echo "none none")
 echo "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || bad ".delphi/manifest.yml: version '$version' is not MAJOR.MINOR.PATCH"
-echo "$files" | grep -qx .delphi/manifest.yml || bad ".delphi/manifest.yml: must list itself"
+grep -qxF .delphi/manifest.yml <<<"$files" || bad ".delphi/manifest.yml: must list itself"
 for f in $files; do git ls-files --error-unmatch -- "$f" >/dev/null 2>&1 || bad "$f: listed in .delphi/manifest.yml but missing (or not in git)"; done
 for f in $(git ls-files .delphi); do
-  [ "$f" = .delphi/versions ] || echo "$files" | grep -qxF "$f" || bad "$f: in .delphi/ but not listed in .delphi/manifest.yml"
+  [ "$f" = .delphi/versions ] || grep -qxF "$f" <<<"$files" || bad "$f: in .delphi/ but not listed in .delphi/manifest.yml"
 done
 managed=$(echo "$files" | grep -v '^\.delphi/' || true) # the rest of Delphi's files: the same in the template and every workspace
 for m in $managed; do cmp -s "$m" "$tpl/$m" || bad "$tpl/$m: differs from $m"; done
